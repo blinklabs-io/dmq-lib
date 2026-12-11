@@ -6,7 +6,7 @@ require (
 	github.com/blinklabs-io/bursa v0.29.0
 	github.com/blinklabs-io/dingo v0.94.2
 	github.com/blinklabs-io/gouroboros v0.221.0
-	golang.org/x/crypto v0.59.0
+	golang.org/x/crypto v0.60.0
 )
 
 require (
