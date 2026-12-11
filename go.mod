@@ -3,9 +3,9 @@ module github.com/blinklabs-io/dmq-lib
 go 1.26.11
 
 require (
-	github.com/blinklabs-io/bursa v0.29.0
+	github.com/blinklabs-io/bursa v0.30.0
 	github.com/blinklabs-io/dingo v0.94.2
-	github.com/blinklabs-io/gouroboros v0.221.0
+	github.com/blinklabs-io/gouroboros v0.222.0
 	golang.org/x/crypto v0.59.0
 )
 
@@ -15,7 +15,7 @@ require (
 	github.com/beorn7/perks v1.0.1 // indirect
 	github.com/bits-and-blooms/bitset v1.25.0 // indirect
 	github.com/blinklabs-io/go-bip39 v0.2.1 // indirect
-	github.com/blinklabs-io/plutigo v0.13.0 // indirect
+	github.com/blinklabs-io/plutigo v0.13.1 // indirect
 	github.com/btcsuite/btcd/btcec/v2 v2.5.1 // indirect
 	github.com/btcsuite/btcd/btcutil v1.2.0 // indirect
 	github.com/btcsuite/btcd/chaincfg/chainhash v1.2.0 // indirect
