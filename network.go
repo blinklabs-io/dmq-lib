@@ -462,11 +462,17 @@ func (p *nodeToNodePeerConnection) handshake(server bool) (version uint16, err e
 	} else {
 		protoOptions.Role = protocol.ProtocolRoleClient
 	}
+	// The diffusion mode describes the node, not this connection: a node
+	// with a listener accepts inbound peers on dialed connections too.
+	diffusion := protocol.DiffusionModeInitiatorOnly
+	if p.service.cfg.ListenAddress != "" {
+		diffusion = protocol.DiffusionModeInitiatorAndResponder
+	}
 	handshakeConfig := handshake.NewConfig(
 		handshake.WithProtocolVersionMap(
 			protocol.GetProtocolVersionMapDMQNtN(
 				p.service.topic.cfg.NetworkMagic,
-				true,
+				diffusion,
 				false,
 				false,
 			),
