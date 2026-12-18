@@ -6,7 +6,7 @@ require (
 	github.com/blinklabs-io/bursa v0.29.0
 	github.com/blinklabs-io/dingo v0.94.2
 	github.com/blinklabs-io/gouroboros v0.221.0
-	golang.org/x/crypto v0.60.0
+	golang.org/x/crypto v0.61.0
 )
 
 require (
@@ -34,7 +34,7 @@ require (
 	github.com/prometheus/procfs v0.22.0 // indirect
 	github.com/utxorpc/go-codegen v0.19.2 // indirect
 	github.com/x448/float16 v0.8.4 // indirect
-	golang.org/x/sys v0.50.0 // indirect
-	golang.org/x/text v0.44.0 // indirect
+	golang.org/x/sys v0.51.0 // indirect
+	golang.org/x/text v0.45.0 // indirect
 	google.golang.org/protobuf v1.36.12 // indirect
 )
