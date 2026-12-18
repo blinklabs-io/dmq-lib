@@ -20,12 +20,16 @@ import (
 )
 
 const (
+	// MinMessageBodyBytes is the CIP-0137 minimum DMQ message body size.
+	MinMessageBodyBytes = 90
+
 	// MaxMessageBodyBytes is the CIP-0137 maximum DMQ message body size.
 	MaxMessageBodyBytes = 2000
 
 	// DefaultMessageTTL is the default lifetime for locally published DMQ
-	// messages.
-	DefaultMessageTTL = 30 * time.Minute
+	// messages. It is a second short of MaxMessageTTL because an expiry must
+	// lie strictly before now plus the maximum, as dmq-node requires.
+	DefaultMessageTTL = MaxMessageTTL - time.Second
 
 	// MaxMessageTTL is the maximum DMQ message lifetime accepted by the
 	// default TTL validator.
@@ -38,6 +42,14 @@ const (
 
 // ValidateMessageBody checks generic DMQ wire-format body constraints.
 func ValidateMessageBody(body []byte) error {
+	if len(body) < MinMessageBodyBytes {
+		return fmt.Errorf(
+			"%w: %d bytes (min %d)",
+			ErrMessageBodyTooSmall,
+			len(body),
+			MinMessageBodyBytes,
+		)
+	}
 	if len(body) > MaxMessageBodyBytes {
 		return fmt.Errorf(
 			"%w: %d bytes (max %d)",
@@ -64,10 +76,10 @@ func ExpiresAt(now time.Time, ttl time.Duration) (uint32, error) {
 			MaxMessageExpiresAtUnix,
 		)
 	}
-	if nowUnix < 0 {
-		now = time.Unix(0, 0)
-	}
-	expires := now.Add(ttl).Unix()
+	// The expiry is measured from now even before the epoch, so it stays
+	// inside the bound a validator at the same clock applies; one that would
+	// fall before the epoch is clamped to it.
+	expires := max(now.Add(ttl).Unix(), 0)
 	if expires > MaxMessageExpiresAtUnix {
 		return 0, fmt.Errorf(
 			"%w: now %d plus ttl %s (max %d)",

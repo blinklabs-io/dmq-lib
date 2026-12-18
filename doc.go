@@ -183,10 +183,13 @@
 //
 // # Constraints and defaults
 //
-//   - Message bodies are limited to MaxMessageBodyBytes (2000 bytes).
+//   - Message bodies are MinMessageBodyBytes (90) to MaxMessageBodyBytes
+//     (2000) bytes.
 //   - ExpiresAt is a uint32 Unix timestamp on the wire; build payloads with
 //     NewMessagePayload or ExpiresAt rather than by hand.
-//   - TTL defaults: DefaultMessageTTL and MaxMessageTTL are both 30 minutes.
+//   - TTL defaults: MaxMessageTTL is 30 minutes and DefaultMessageTTL a
+//     second less, since an expiry must lie strictly before now plus the
+//     maximum.
 //   - Queue defaults: 100 messages, 16-message subscriber buffers, 10-minute
 //     duplicate-suppression window.
 //   - Subscription channels drop messages when full instead of blocking;

@@ -59,6 +59,10 @@ var (
 	// topic's maximum allowed TTL.
 	ErrMessageTTLTooFar = errors.New("dmq message expiration too far in future")
 
+	// ErrMessageBodyTooSmall is returned when a message body is shorter
+	// than MinMessageBodyBytes.
+	ErrMessageBodyTooSmall = errors.New("dmq message body too small")
+
 	// ErrMessageBodyTooLarge is returned when a message body exceeds
 	// MaxMessageBodyBytes.
 	ErrMessageBodyTooLarge = errors.New("dmq message body too large")
