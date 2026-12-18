@@ -598,19 +598,31 @@ func (p *nodeToNodePeerConnection) Wait() {
 	}
 }
 
+// peerStopTimeout bounds how long Close waits for the protocol and the muxer
+// to stop. Shutdown proceeds after it, and the connection is closed either
+// way.
+const peerStopTimeout = 5 * time.Second
+
+// Close stops the peer's protocols and closes its connection. It has no
+// caller context to inherit: every caller tears down, so the wait is bounded
+// by peerStopTimeout alone.
+//
+//nolint:contextcheck
 func (p *nodeToNodePeerConnection) Close() {
 	p.closeOnce.Do(func() {
 		close(p.done)
+		ctx, cancel := context.WithTimeout(context.Background(), peerStopTimeout)
+		defer cancel()
 		if p.messageSubmission != nil {
 			if p.messageSubmission.Server != nil {
 				_ = p.messageSubmission.Server.Done()
 			}
 			if p.messageSubmission.Client != nil {
-				_ = p.messageSubmission.Client.Stop()
+				_ = p.messageSubmission.Client.Stop(ctx)
 			}
 		}
 		if p.muxer != nil {
-			p.muxer.Stop()
+			_ = p.muxer.Stop(ctx)
 		}
 		if p.conn != nil {
 			_ = p.conn.Close()

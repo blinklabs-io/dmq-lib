@@ -37,14 +37,17 @@ func runHandshake(
 ) protocol.VersionData {
 	t.Helper()
 	mux := muxer.New(conn)
-	t.Cleanup(mux.Stop)
+	t.Cleanup(func() { _ = mux.Stop(context.Background()) })
 	errCh := make(chan error, 1)
 	finished := make(chan protocol.VersionData, 1)
 	cfg := handshake.NewConfig(
 		handshake.WithProtocolVersionMap(
+			// Both sides end with the agreed data, whose diffusion mode is
+			// initiator-only if either side offered only that, so this side
+			// offers both roles to read the other side's mode.
 			protocol.GetProtocolVersionMapDMQNtN(
 				handshakeTestMagic,
-				protocol.DiffusionModeInitiatorOnly,
+				protocol.DiffusionModeInitiatorAndResponder,
 				false,
 				false,
 			),
