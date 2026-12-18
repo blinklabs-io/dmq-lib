@@ -29,7 +29,11 @@ import (
 func TestPeerCloseReturnsWithFullSendQueue(t *testing.T) {
 	t.Parallel()
 	node := newHandshakeTestNode(t, "127.0.0.1:0", nil)
-	conn, err := net.Dial("tcp", node.ListenAddr().String())
+	addr := node.ListenAddr()
+	if addr == nil {
+		t.Fatal("node is not listening")
+	}
+	conn, err := net.Dial("tcp", addr.String())
 	if err != nil {
 		t.Fatalf("dial: %v", err)
 	}
@@ -38,6 +42,9 @@ func TestPeerCloseReturnsWithFullSendQueue(t *testing.T) {
 	runHandshake(t, conn, false)
 
 	svc := node.NodeToNodeService()
+	if svc == nil {
+		t.Fatal("node has no networking service")
+	}
 	var peer *nodeToNodePeerConnection
 	deadline := time.After(30 * time.Second)
 	for peer == nil {
