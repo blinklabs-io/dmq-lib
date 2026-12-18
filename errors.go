@@ -68,7 +68,8 @@ var (
 	ErrMessageBodyTooLarge = errors.New("dmq message body too large")
 
 	// ErrMessageExpiryOutOfRange is returned when a computed ExpiresAt value
-	// cannot be represented in the DMQ wire format.
+	// cannot be represented in the DMQ wire format, or is zero, which the
+	// signers reject.
 	ErrMessageExpiryOutOfRange = errors.New("dmq message expiration out of range")
 
 	// ErrMessageIDMismatch is returned when a submitted message carries an ID

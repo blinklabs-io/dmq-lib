@@ -61,7 +61,9 @@ func ValidateMessageBody(body []byte) error {
 	return nil
 }
 
-// ExpiresAt returns the DMQ wire ExpiresAt value for now + ttl.
+// ExpiresAt returns the DMQ wire ExpiresAt value for now + ttl. It fails with
+// ErrMessageExpiryOutOfRange when that is not after the epoch or exceeds the
+// wire format.
 func ExpiresAt(now time.Time, ttl time.Duration) (uint32, error) {
 	if ttl <= 0 {
 		ttl = DefaultMessageTTL
@@ -77,8 +79,8 @@ func ExpiresAt(now time.Time, ttl time.Duration) (uint32, error) {
 		)
 	}
 	// The expiry is measured from now even before the epoch, so it stays
-	// inside the bound a validator at the same clock applies; one that would
-	// fall before the epoch is clamped to it.
+	// inside the bound a validator at the same clock applies. One at or before
+	// the epoch cannot be signed, since the signers reject a zero ExpiresAt.
 	expires := max(now.Add(ttl).Unix(), 0)
 	if expires > MaxMessageExpiresAtUnix {
 		return 0, fmt.Errorf(
@@ -87,6 +89,14 @@ func ExpiresAt(now time.Time, ttl time.Duration) (uint32, error) {
 			nowUnix,
 			ttl,
 			MaxMessageExpiresAtUnix,
+		)
+	}
+	if expires == 0 {
+		return 0, fmt.Errorf(
+			"%w: now %d plus ttl %s is not after the epoch",
+			ErrMessageExpiryOutOfRange,
+			nowUnix,
+			ttl,
 		)
 	}
 	return uint32(expires), nil // #nosec G115 -- bounded above by MaxMessageExpiresAtUnix.

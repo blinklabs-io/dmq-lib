@@ -107,7 +107,9 @@ It enforces:
 - Deterministic message ID checks with `ComputeDmqMessageID`.
 - TTL checks with gOuroboros `TTLValidator`, unless `TTLPolicy.Disable` is set.
 - Optional gOuroboros `MessageAuthenticator` verification when
-  `TopicConfig.Authentication.Required` is true.
+  `TopicConfig.Authentication.Required` is true. It is prepared first and
+  committed only after the duplicate and capacity checks below pass, so a
+  refused message does not reserve its pool's expiry spacing.
 - Duplicate suppression through the topic `seen` map.
 - Queue capacity through `QueueConfig.MaxMessages`.
 

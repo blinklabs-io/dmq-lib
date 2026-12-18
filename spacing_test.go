@@ -45,12 +45,13 @@ func (c *steppedClock) advance(d time.Duration) {
 	c.now = c.now.Add(d)
 }
 
-// poolSigner signs every message for one pool at KES period 0, over the
+// poolSigner signs every message for the pool whose keys derive from seed at
+// KES period 0, over the
 // payload's own CBOR bytes as dmq-node verifies them.
-func poolSigner(t *testing.T) Signer {
+func poolSigner(t *testing.T, seed byte) Signer {
 	t.Helper()
-	cold := ed25519.NewKeyFromSeed(bytesOf(ed25519.SeedSize, 0x51))
-	sk, vkey, err := kes.KeyGen(kes.CardanoKesDepth, bytesOf(32, 0x52))
+	cold := ed25519.NewKeyFromSeed(bytesOf(ed25519.SeedSize, seed))
+	sk, vkey, err := kes.KeyGen(kes.CardanoKesDepth, bytesOf(32, seed+1))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -90,18 +91,16 @@ func poolSigner(t *testing.T) Signer {
 	})
 }
 
-// dmq-node spaces a pool's messages by their signed expiry, not by when they
-// arrive: two whose expiries are a minute apart are both accepted however
-// quickly one follows the other, and two closer than that are not.
-func TestPublishSpacesAPoolsMessagesByExpiry(t *testing.T) {
-	start := time.Now()
-	clock := &steppedClock{now: start}
-	m := NewManager(ManagerConfig{
-		Clock:  clock,
-		Signer: poolSigner(t),
-	})
+func spacingManager(
+	t *testing.T,
+	clock Clock,
+	maxMessages int,
+) *Manager {
+	t.Helper()
+	m := NewManager(ManagerConfig{Clock: clock})
 	if err := m.RegisterTopic("topic", TopicConfig{
-		TTL: TTLPolicy{DefaultTTL: 5 * time.Minute},
+		TTL:   TTLPolicy{DefaultTTL: 5 * time.Minute},
+		Queue: QueueConfig{MaxMessages: maxMessages},
 		Authentication: AuthenticationConfig{
 			Required:      true,
 			Authenticator: testAuthenticator(t),
@@ -109,18 +108,73 @@ func TestPublishSpacesAPoolsMessagesByExpiry(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	ctx := context.Background()
+	return m
+}
 
-	if _, err := m.Publish(ctx, "topic", testBody("first")); err != nil {
+// signedAt signs a message with the given wire expiry, whatever the clock.
+func signedAt(
+	t *testing.T,
+	signer Signer,
+	name string,
+	expiresAt uint32,
+) *DmqMessage {
+	t.Helper()
+	msg, err := signer.Sign(context.Background(), "topic", DmqMessagePayload{
+		MessageBody: testBody(name),
+		ExpiresAt:   expiresAt,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return msg
+}
+
+// dmq-node spaces a pool's messages by their signed expiry, not by when they
+// arrive. A message whose expiry is a minute past the pool's last is accepted
+// one second after it, and one whose expiry is closer than that is refused.
+func TestSubmitSpacesAPoolsMessagesByExpiry(t *testing.T) {
+	t.Parallel()
+	clock := &steppedClock{now: time.Now().Truncate(time.Second)}
+	m := spacingManager(t, clock, 0)
+	signer := poolSigner(t, 0x51)
+	ctx := context.Background()
+	first := uint32(clock.Now().Unix()) + 300
+
+	if err := m.SubmitSigned(ctx, "topic", signedAt(t, signer, "first", first)); err != nil {
 		t.Fatalf("first: %v", err)
 	}
-	clock.advance(time.Minute)
-	if _, err := m.Publish(ctx, "topic", testBody("a minute later")); err != nil {
-		t.Fatalf("expiry a minute later: %v", err)
+	clock.advance(time.Second)
+	if err := m.SubmitSigned(ctx, "topic", signedAt(t, signer, "a minute on", first+60)); err != nil {
+		t.Fatalf("expiry a minute later, one second after: %v", err)
 	}
-	clock.advance(30 * time.Second)
-	_, err := m.Publish(ctx, "topic", testBody("half a minute later"))
+	clock.advance(time.Second)
+	err := m.SubmitSigned(ctx, "topic", signedAt(t, signer, "half a minute on", first+90))
 	if !errors.Is(err, pcommon.ErrMessageTooFrequent) {
 		t.Fatalf("expiry half a minute later: %v, want too frequent", err)
+	}
+}
+
+// A message refused for a full queue was never admitted, so it must not
+// reserve its pool's spacing slot against the pool's next message.
+func TestQueueFullRefusalDoesNotReserveSpacing(t *testing.T) {
+	t.Parallel()
+	clock := &steppedClock{now: time.Now().Truncate(time.Second)}
+	m := spacingManager(t, clock, 1)
+	other := poolSigner(t, 0x61)
+	pool := poolSigner(t, 0x51)
+	ctx := context.Background()
+	now := uint32(clock.Now().Unix())
+
+	if err := m.SubmitSigned(ctx, "topic", signedAt(t, other, "filler", now+10)); err != nil {
+		t.Fatalf("filler: %v", err)
+	}
+	err := m.SubmitSigned(ctx, "topic", signedAt(t, pool, "refused", now+300))
+	if !errors.Is(err, ErrQueueFull) {
+		t.Fatalf("refused: %v, want queue full", err)
+	}
+	// The filler expires and leaves the queue.
+	clock.advance(11 * time.Second)
+	if err := m.SubmitSigned(ctx, "topic", signedAt(t, pool, "next", now+330)); err != nil {
+		t.Fatalf("next message of the pool after a queue-full refusal: %v", err)
 	}
 }

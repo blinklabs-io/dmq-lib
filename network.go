@@ -417,6 +417,7 @@ type nodeToNodePeerConnection struct {
 	lastErr      error
 
 	messageSubmission *messagesubmission.MessageSubmission
+	protoVersion      uint16
 	flows             *submissionFlows
 }
 
@@ -528,6 +529,7 @@ func (p *nodeToNodePeerConnection) startMessageSubmission(version uint16) error 
 		Version:      version,
 	}
 	p.flows = flows
+	p.protoVersion = version
 	p.messageSubmission = messagesubmission.New(protoOptions, &msgCfg)
 	p.messageSubmission.Client.Start()
 	p.messageSubmission.Server.Start()
@@ -615,7 +617,13 @@ func (p *nodeToNodePeerConnection) Close() {
 		defer cancel()
 		if p.messageSubmission != nil {
 			if p.messageSubmission.Server != nil {
-				_ = p.messageSubmission.Server.Done()
+				// Server.Done queues MsgDone with no context, so it blocks
+				// for good once a stalled peer has filled the send queue.
+				_ = p.messageSubmission.Server.ProtocolInstance().
+					SendMessageContext(
+						ctx,
+						messagesubmission.NewMsgDone(p.protoVersion),
+					)
 			}
 			if p.messageSubmission.Client != nil {
 				_ = p.messageSubmission.Client.Stop(ctx)
