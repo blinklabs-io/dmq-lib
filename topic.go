@@ -97,12 +97,18 @@ func (t *topicRuntime) submitSigned(ctx context.Context, msg *DmqMessage, source
 		t.callRejected(ctx, msg, rejectReasonFromError(err))
 		return err
 	}
+	// Authentication is prepared here but committed only once the message is
+	// known to be queued: committing records the pool's expiry spacing, and a
+	// message refused as a duplicate or for a full queue must not reserve it.
+	var commitAuth func() error
 	if t.cfg.Authentication.Required {
 		auth := t.cfg.Authentication.Authenticator
-		if err := auth.VerifyMessage(msg); err != nil {
+		commit, err := auth.PrepareMessages([]DmqMessage{*msg})
+		if err != nil {
 			t.callRejected(ctx, msg, pcommon.InvalidReason{Message: err.Error()})
 			return err
 		}
+		commitAuth = commit
 	}
 
 	now := t.clock.Now()
@@ -133,6 +139,13 @@ func (t *topicRuntime) submitSigned(ctx context.Context, msg *DmqMessage, source
 		t.mu.Unlock()
 		t.callRejected(ctx, msg, pcommon.OtherReason{Message: ErrQueueFull.Error()})
 		return ErrQueueFull
+	}
+	if commitAuth != nil {
+		if err := commitAuth(); err != nil {
+			t.mu.Unlock()
+			t.callRejected(ctx, msg, pcommon.InvalidReason{Message: err.Error()})
+			return err
+		}
 	}
 	t.seen[key] = now
 	t.queue = append(t.queue, cloneMessage(*msg))

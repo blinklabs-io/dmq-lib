@@ -40,7 +40,7 @@ func TestTopicNodePublishSubscribe(t *testing.T) {
 		t.Fatalf("Subscribe: %v", err)
 	}
 	defer func() { _ = sub.Close() }()
-	published, err := node.Publish(ctx, []byte("hello"))
+	published, err := node.Publish(ctx, testBody("hello"))
 	if err != nil {
 		t.Fatalf("Publish: %v", err)
 	}
@@ -49,7 +49,7 @@ func TestTopicNodePublishSubscribe(t *testing.T) {
 		if got.Topic != "topic" {
 			t.Fatalf("topic = %q, want topic", got.Topic)
 		}
-		if string(got.Body) != "hello" {
+		if string(got.Body) != string(testBody("hello")) {
 			t.Fatalf("body = %q, want hello", got.Body)
 		}
 		if string(got.ID) != string(published.ID()) {
@@ -76,7 +76,7 @@ func TestTopicNodeSubmitSignedRejectsDuplicate(t *testing.T) {
 	}
 	defer func() { _ = node.Close() }()
 
-	payload, err := NewMessagePayload(now, time.Minute, []byte("hello"))
+	payload, err := NewMessagePayload(now, time.Minute, testBody("hello"))
 	if err != nil {
 		t.Fatalf("NewMessagePayload: %v", err)
 	}
@@ -149,13 +149,13 @@ func TestTopicNodeNodeToNodeStaticPeerRoundTrip(t *testing.T) {
 	}
 	waitForPeerCount(t, serviceA, 1)
 
-	published, err := nodeA.Publish(ctx, []byte("hello ntn"))
+	published, err := nodeA.Publish(ctx, testBody("hello ntn"))
 	if err != nil {
 		t.Fatalf("Publish A: %v", err)
 	}
 	select {
 	case got := <-subB.C:
-		if string(got.Body) != "hello ntn" {
+		if string(got.Body) != string(testBody("hello ntn")) {
 			t.Fatalf("body = %q, want hello ntn", got.Body)
 		}
 		if string(got.ID) != string(published.ID()) {

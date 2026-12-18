@@ -103,11 +103,13 @@ Remote node-to-node message:
 
 It enforces:
 
-- Maximum message body size with `ValidateMessageBody`.
+- Minimum and maximum message body size with `ValidateMessageBody`.
 - Deterministic message ID checks with `ComputeDmqMessageID`.
 - TTL checks with gOuroboros `TTLValidator`, unless `TTLPolicy.Disable` is set.
 - Optional gOuroboros `MessageAuthenticator` verification when
-  `TopicConfig.Authentication.Required` is true.
+  `TopicConfig.Authentication.Required` is true. It is prepared first and
+  committed only after the duplicate and capacity checks below pass, so a
+  refused message does not reserve its pool's expiry spacing.
 - Duplicate suppression through the topic `seen` map.
 - Queue capacity through `QueueConfig.MaxMessages`.
 
@@ -116,7 +118,7 @@ Defaults are applied during `RegisterTopic`:
 - `Queue.MaxMessages`: `100`
 - `Queue.SubscriberBuffer`: `16`
 - `Queue.DuplicateTTL`: `10m`
-- `TTL.DefaultTTL`: `DefaultMessageTTL` (`30m`)
+- `TTL.DefaultTTL`: `DefaultMessageTTL` (`29m59s`)
 - `TTL.MaxTTL`: `MaxMessageTTL` (`30m`)
 - reconnect backoff: `1s` initial, `2m` max
 - topology and peer-sharing quotas: `20`

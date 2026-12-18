@@ -27,6 +27,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -81,7 +82,7 @@ func TestManagerPublishSubscribeFanout(t *testing.T) {
 	}
 	defer func() { _ = sub.Close() }()
 
-	msg, err := m.Publish(ctx, "governance", []byte("hello"))
+	msg, err := m.Publish(ctx, "governance", testBody("hello"))
 	if err != nil {
 		t.Fatalf("Publish: %v", err)
 	}
@@ -94,7 +95,7 @@ func TestManagerPublishSubscribeFanout(t *testing.T) {
 		if got.Topic != "governance" {
 			t.Fatalf("topic = %q", got.Topic)
 		}
-		if string(got.Body) != "hello" {
+		if string(got.Body) != string(testBody("hello")) {
 			t.Fatalf("body = %q", got.Body)
 		}
 		if string(got.ID) != string(msg.ID()) {
@@ -171,7 +172,7 @@ func TestNodeToNodeServiceRoundTrip(t *testing.T) {
 	case <-time.After(5 * time.Second):
 		t.Fatal("timed out waiting for B peer connection")
 	}
-	published, err := mA.Publish(ctx, topic, []byte("hello ntn"))
+	published, err := mA.Publish(ctx, topic, testBody("hello ntn"))
 	if err != nil {
 		t.Fatalf("Publish A: %v", err)
 	}
@@ -179,7 +180,7 @@ func TestNodeToNodeServiceRoundTrip(t *testing.T) {
 
 	select {
 	case got := <-subB.C:
-		if string(got.Body) != "hello ntn" {
+		if string(got.Body) != string(testBody("hello ntn")) {
 			t.Fatalf("body = %q", got.Body)
 		}
 		if string(got.ID) != string(publishedID) {
@@ -251,7 +252,7 @@ func TestNodeToNodeSustainedExchangeHasNoProtocolErrors(t *testing.T) {
 
 	const total = 3
 	for i := 0; i < total; i++ {
-		if _, err := mA.Publish(ctx, topic, []byte{byte(i)}); err != nil {
+		if _, err := mA.Publish(ctx, topic, testBody(strconv.Itoa(i))); err != nil {
 			t.Fatal(err)
 		}
 		select {
@@ -293,11 +294,11 @@ func TestPublishWithPreEpochClock(t *testing.T) {
 	if err := m.RegisterTopic("topic", TopicConfig{}); err != nil {
 		t.Fatal(err)
 	}
-	msg, err := m.Publish(context.Background(), "topic", []byte("body"))
+	msg, err := m.Publish(context.Background(), "topic", testBody("body"))
 	if err != nil {
 		t.Fatalf("Publish: %v", err)
 	}
-	if msg.Payload.ExpiresAt != uint32((30 * time.Minute).Seconds()) {
+	if msg.Payload.ExpiresAt != uint32(DefaultMessageTTL.Seconds())-100 {
 		t.Fatalf("ExpiresAt = %d", msg.Payload.ExpiresAt)
 	}
 }
@@ -313,7 +314,7 @@ func TestSignerErrorsPropagate(t *testing.T) {
 	if err := m.RegisterTopic("topic", TopicConfig{}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := m.Publish(context.Background(), "topic", []byte("body")); !errors.Is(err, want) {
+	if _, err := m.Publish(context.Background(), "topic", testBody("body")); !errors.Is(err, want) {
 		t.Fatalf("Publish error = %v, want %v", err, want)
 	}
 }
@@ -323,7 +324,7 @@ func TestDuplicateSuppression(t *testing.T) {
 	if err := m.RegisterTopic("topic", TopicConfig{}); err != nil {
 		t.Fatal(err)
 	}
-	msg, err := m.Publish(context.Background(), "topic", []byte("same"))
+	msg, err := m.Publish(context.Background(), "topic", testBody("same"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -339,7 +340,7 @@ func TestTTLExpiryRejected(t *testing.T) {
 	}
 	msg := &DmqMessage{
 		Payload: DmqMessagePayload{
-			MessageBody: []byte("expired"),
+			MessageBody: testBody("expired"),
 			ExpiresAt:   uint32(time.Now().Add(-time.Minute).Unix()),
 		},
 	}
@@ -356,10 +357,10 @@ func TestQueueBounds(t *testing.T) {
 	if err := m.RegisterTopic("topic", TopicConfig{Queue: QueueConfig{MaxMessages: 1}}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := m.Publish(context.Background(), "topic", []byte("one")); err != nil {
+	if _, err := m.Publish(context.Background(), "topic", testBody("one")); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := m.Publish(context.Background(), "topic", []byte("two")); !errors.Is(err, ErrQueueFull) {
+	if _, err := m.Publish(context.Background(), "topic", testBody("two")); !errors.Is(err, ErrQueueFull) {
 		t.Fatalf("Publish second error = %v", err)
 	}
 }
@@ -399,13 +400,13 @@ func TestCanceledContextDuringFanoutDoesNotFailAcceptedPublish(t *testing.T) {
 	}
 	defer func() { _ = sub.Close() }()
 
-	if _, err := m.Publish(context.Background(), "topic", []byte("fills-buffer")); err != nil {
+	if _, err := m.Publish(context.Background(), "topic", testBody("fills-buffer")); err != nil {
 		t.Fatal(err)
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	for i := range 10 {
-		if _, err := m.Publish(ctx, "topic", []byte{byte(i)}); err != nil {
+		if _, err := m.Publish(ctx, "topic", testBody(strconv.Itoa(i))); err != nil {
 			t.Fatalf("Publish with canceled context after acceptance: %v", err)
 		}
 	}
@@ -426,7 +427,7 @@ func TestShutdownClosesSubscriptions(t *testing.T) {
 	if _, ok := <-sub.C; ok {
 		t.Fatal("expected closed subscription channel")
 	}
-	if _, err := m.Publish(context.Background(), "topic", []byte("body")); !errors.Is(err, ErrManagerClosed) {
+	if _, err := m.Publish(context.Background(), "topic", testBody("body")); !errors.Is(err, ErrManagerClosed) {
 		t.Fatalf("Publish after shutdown = %v", err)
 	}
 }
@@ -447,7 +448,7 @@ func TestLocalMessageSubmissionConfigUsesManagerClock(t *testing.T) {
 
 	msg := &DmqMessage{
 		Payload: DmqMessagePayload{
-			MessageBody: []byte("body"),
+			MessageBody: testBody("body"),
 			ExpiresAt:   uint32(now.Add(time.Minute).Unix()),
 		},
 	}
@@ -901,7 +902,7 @@ func TestFileSignerSignsAndVerifies(t *testing.T) {
 		t.Fatalf("NewFileSigner: %v", err)
 	}
 	msg, err := signer.Sign(context.Background(), "topic", DmqMessagePayload{
-		MessageBody: []byte("body"),
+		MessageBody: testBody("body"),
 		ExpiresAt:   uint32(time.Now().Add(time.Minute).Unix()),
 	})
 	if err != nil {
@@ -919,7 +920,7 @@ func TestFileSignerSignsAndVerifies(t *testing.T) {
 func TestPayloadSigningBytesClearsLegacyMessageID(t *testing.T) {
 	payload := DmqMessagePayload{
 		MessageID:   []byte("legacy"),
-		MessageBody: []byte("body"),
+		MessageBody: testBody("body"),
 		KESPeriod:   5,
 		ExpiresAt:   uint32(time.Now().Add(time.Minute).Unix()),
 	}
@@ -958,7 +959,7 @@ func TestFileSignerKESPeriodFuncCanAccessSigner(t *testing.T) {
 	done := make(chan error, 1)
 	go func() {
 		_, err := signer.Sign(context.Background(), "topic", DmqMessagePayload{
-			MessageBody: []byte("body"),
+			MessageBody: testBody("body"),
 			ExpiresAt:   uint32(time.Now().Add(time.Minute).Unix()),
 		})
 		done <- err
@@ -996,7 +997,7 @@ func TestFileSignerVerifyUsesMessageOperationalCertificatePeriod(t *testing.T) {
 		t.Fatalf("NewFileSigner signer: %v", err)
 	}
 	msg, err := signer.Sign(context.Background(), "topic", DmqMessagePayload{
-		MessageBody: []byte("body"),
+		MessageBody: testBody("body"),
 		ExpiresAt:   uint32(time.Now().Add(time.Minute).Unix()),
 	})
 	if err != nil {
@@ -1014,7 +1015,7 @@ func TestFileSignerVerifyUsesMessageOperationalCertificatePeriod(t *testing.T) {
 func TestDmqMessageCBORRoundTrip(t *testing.T) {
 	msg := DmqMessage{
 		Payload: DmqMessagePayload{
-			MessageBody: []byte("body"),
+			MessageBody: testBody("body"),
 			KESPeriod:   1,
 			ExpiresAt:   uint32(time.Now().Add(time.Minute).Unix()),
 		},
@@ -1036,7 +1037,7 @@ func TestDmqMessageCBORRoundTrip(t *testing.T) {
 	if _, err := cbor.Decode(data, &decoded); err != nil {
 		t.Fatal(err)
 	}
-	if string(decoded.Payload.MessageBody) != "body" {
+	if string(decoded.Payload.MessageBody) != string(testBody("body")) {
 		t.Fatalf("decoded body = %q", decoded.Payload.MessageBody)
 	}
 	if string(decoded.ID()) != string(msg.ID()) {
@@ -1253,4 +1254,14 @@ func TestStartNodeToNodeFailsWhenUnauthenticatedNotAllowed(t *testing.T) {
 		_ = svc.Close()
 		t.Fatal("StartNodeToNode returned a service despite failing authentication gate")
 	}
+}
+
+// testBody pads s to the smallest body CIP-0137 allows, so a test message
+// survives the wire codec's size check.
+func testBody(s string) []byte {
+	body := []byte(s)
+	for len(body) < MinMessageBodyBytes {
+		body = append(body, '.')
+	}
+	return body
 }

@@ -284,7 +284,7 @@ func TestKESSignerCanBuildDMQMessage(t *testing.T) {
 	}
 	managerSigner := NewKESSigningProviderSigner(signer)
 	msg, err := managerSigner.Sign(context.Background(), "topic", DmqMessagePayload{
-		MessageBody: []byte("body"),
+		MessageBody: testBody("body"),
 		ExpiresAt:   uint32(time.Now().Add(time.Minute).Unix()),
 	})
 	if err != nil {
@@ -304,7 +304,7 @@ func TestKESSigningProviderSignerRejectsMismatchedSignedPeriod(t *testing.T) {
 	}
 	managerSigner := NewKESSigningProviderSigner(mismatchedPeriodKESProvider{cert: cert})
 	_, err = managerSigner.Sign(context.Background(), "topic", DmqMessagePayload{
-		MessageBody: []byte("body"),
+		MessageBody: testBody("body"),
 		ExpiresAt:   uint32(time.Now().Add(time.Minute).Unix()),
 	})
 	if err == nil || !strings.Contains(err.Error(), "returned relative period 1") {
