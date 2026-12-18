@@ -150,11 +150,11 @@ func (s *FileSigner) Sign(ctx context.Context, topic string, payload DmqMessageP
 	if err := s.evolveToRelativePeriod(relativePeriod); err != nil {
 		return nil, err
 	}
-	wrappedPayload, err := PayloadSigningBytes(payload)
+	signingBytes, err := PayloadSigningBytes(payload)
 	if err != nil {
 		return nil, err
 	}
-	sig, err := kes.Sign(s.kesSKey, relativePeriod, wrappedPayload)
+	sig, err := kes.Sign(s.kesSKey, relativePeriod, signingBytes)
 	if err != nil {
 		return nil, fmt.Errorf("KES sign: %w", err)
 	}
@@ -229,7 +229,7 @@ func (s *FileSigner) Verify(msg *DmqMessage) (bool, error) {
 	if msg == nil {
 		return false, errors.New("message is nil")
 	}
-	wrappedPayload, err := PayloadSigningBytes(msg.Payload)
+	signingBytes, err := PayloadSigningBytes(msg.Payload)
 	if err != nil {
 		return false, err
 	}
@@ -237,7 +237,7 @@ func (s *FileSigner) Verify(msg *DmqMessage) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	return kes.VerifySignedKES(msg.OperationalCertificate.KESVerificationKey, relativePeriod, wrappedPayload, msg.KESSignature), nil
+	return kes.VerifySignedKES(msg.OperationalCertificate.KESVerificationKey, relativePeriod, signingBytes, msg.KESSignature), nil
 }
 
 func (s *FileSigner) currentKESPeriod(ctx context.Context, payload DmqMessagePayload) (uint64, error) {
@@ -277,19 +277,17 @@ func (s *FileSigner) evolveToRelativePeriod(period uint64) error {
 	return nil
 }
 
-// PayloadSigningBytes returns the CBOR byte string that CIP-0137 signs for a
-// DMQ message payload.
+// PayloadSigningBytes returns the bytes CIP-0137 signs for a DMQ message
+// payload: the payload's own CBOR encoding, the same bytes its message ID
+// hashes. dmq-node verifies the KES signature over these bytes, not over a
+// CBOR byte string wrapping them.
 func PayloadSigningBytes(payload DmqMessagePayload) ([]byte, error) {
 	payload.MessageID = nil
 	payloadCBOR, err := cbor.Encode(payload)
 	if err != nil {
 		return nil, fmt.Errorf("encode DMQ payload: %w", err)
 	}
-	wrapped, err := cbor.Encode(payloadCBOR)
-	if err != nil {
-		return nil, fmt.Errorf("wrap DMQ payload: %w", err)
-	}
-	return wrapped, nil
+	return payloadCBOR, nil
 }
 
 // ComputeMessageID returns the deterministic CIP-0137 message ID for a DMQ
