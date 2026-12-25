@@ -14,8 +14,8 @@ github.com/blinklabs-io/dingo/sdk v0.1.0 h1:OVdwTuMKnnc6KgDpIAL8Zj9VY4e3jcThZxjb
 github.com/blinklabs-io/dingo/sdk v0.1.0/go.mod h1:dXjB+6p+rY+4pL1Q/GEqfCjN672NRXXwQhBp00I00nc=
 github.com/blinklabs-io/go-bip39 v0.2.1 h1:kE44ZAhBJ75ITHFpKT+LS+Sg4iXwo2xENRdW+y2/sLo=
 github.com/blinklabs-io/go-bip39 v0.2.1/go.mod h1:QvidBC8rXEWuylfpTNA2WbbeIDJmYvq9D6xdjFmK/Io=
-github.com/blinklabs-io/gouroboros v0.227.1 h1:KAPdT6HTsgtrjw90RZe3dscjkMD2UsYJhtzh7ShCr6Y=
-github.com/blinklabs-io/gouroboros v0.227.1/go.mod h1:FwF9Eh4bpI15uz6309JD50lsqHmKUX7l5EUy7iAvy28=
+github.com/blinklabs-io/gouroboros v0.227.2 h1:WRHbQEI5oPxcASIRO6jqO/ZATbqN3P/l6ZWAHZBMbOg=
+github.com/blinklabs-io/gouroboros v0.227.2/go.mod h1:FwF9Eh4bpI15uz6309JD50lsqHmKUX7l5EUy7iAvy28=
 github.com/blinklabs-io/ouroboros-mock v0.22.1 h1:YUMF1SnFcd0qC0TBX7pB0lsyizNgQtGqUWXFG7JhkzI=
 github.com/blinklabs-io/ouroboros-mock v0.22.1/go.mod h1:wIZO4zBZejn2er5smfv3Ttx7Dhmj2Ioy7KDSjErV65I=
 github.com/blinklabs-io/plutigo v0.13.2 h1:eWxk17aUtbsc3T5q8BxXPVNDnn+Z9OQEDwNRTIDYa8M=
