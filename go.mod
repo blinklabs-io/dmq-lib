@@ -4,8 +4,8 @@ go 1.26.12
 
 require (
 	github.com/blinklabs-io/bursa v0.33.1
-	github.com/blinklabs-io/dingo v0.102.0
-	github.com/blinklabs-io/gouroboros v0.233.2
+	github.com/blinklabs-io/dingo v0.104.0
+	github.com/blinklabs-io/gouroboros v0.234.1
 	golang.org/x/crypto v0.62.0
 )
 
