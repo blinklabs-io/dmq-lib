@@ -3,7 +3,7 @@ module github.com/blinklabs-io/dmq-lib
 go 1.26.12
 
 require (
-	github.com/blinklabs-io/bursa v0.32.0
+	github.com/blinklabs-io/bursa v0.33.1
 	github.com/blinklabs-io/dingo v0.102.0
 	github.com/blinklabs-io/gouroboros v0.229.0
 	golang.org/x/crypto v0.62.0
