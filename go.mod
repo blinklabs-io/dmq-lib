@@ -5,7 +5,7 @@ go 1.26.12
 require (
 	github.com/blinklabs-io/bursa v0.33.1
 	github.com/blinklabs-io/dingo v0.102.0
-	github.com/blinklabs-io/gouroboros v0.229.0
+	github.com/blinklabs-io/gouroboros v0.233.2
 	golang.org/x/crypto v0.62.0
 )
 
@@ -15,7 +15,7 @@ require (
 	github.com/beorn7/perks v1.0.1 // indirect
 	github.com/bits-and-blooms/bitset v1.25.0 // indirect
 	github.com/blinklabs-io/go-bip39 v0.2.1 // indirect
-	github.com/blinklabs-io/plutigo v0.13.5 // indirect
+	github.com/blinklabs-io/plutigo v0.13.6 // indirect
 	github.com/btcsuite/btcd/btcec/v2 v2.5.1 // indirect
 	github.com/btcsuite/btcd/btcutil v1.2.0 // indirect
 	github.com/btcsuite/btcd/chaincfg/chainhash v1.2.0 // indirect
@@ -33,7 +33,7 @@ require (
 	github.com/prometheus/client_model v0.6.3 // indirect
 	github.com/prometheus/common v0.74.0 // indirect
 	github.com/prometheus/procfs v0.23.0 // indirect
-	github.com/utxorpc/go-codegen v0.19.2 // indirect
+	github.com/utxorpc/go-codegen v0.20.0-dev.1 // indirect
 	github.com/x448/float16 v0.8.4 // indirect
 	golang.org/x/sys v0.51.0 // indirect
 	golang.org/x/text v0.45.0 // indirect
